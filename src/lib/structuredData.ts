@@ -30,6 +30,17 @@ export function absoluteUrl(path: string): string {
 const HEADING_LABELS = /^(この記事の(結論|要点|まとめ)|結論|まとめ|要点|はじめに|目次)/;
 
 /**
+ * 企業取材の記事の冒頭にある「取材日：2026年11月11日／取材・文：RIDE JOB MEDIA」の行。
+ * description の先頭に来ると表示幅の約50（上限140の1/3）を使い、要点が切れる。
+ * 実測(2026-12-01 本番): interview-21・yuikaji-kotsu-interview・ishikawa-kotsu-interview
+ * の meta description / og:description がこの行で始まっていた。
+ * 「取材日：」で始まり「取材・文：」を含む段落だけを飛ばす。長さのガードは、
+ * 同じ段落にリード文が続いて書かれた場合にリード文ごと捨てないため（実測の4本は34〜35字）。
+ */
+const isInterviewDateline = (text: string): boolean =>
+  text.length <= 60 && /^取材日[：:]/.test(text) && /取材・文[：:]/.test(text);
+
+/**
  * HTML本文から meta description を作る。
  *
  * 旧実装は全タグを一括で除去してから先頭140字を切っていたため、
@@ -186,7 +197,7 @@ export function htmlToDescription(
     const isLabel = head.length <= 24 && HEADING_LABELS.test(head);
     // 「荷役とは」+「荷役とは、…」のように、見出しの語で本文が始まるケース
     const isEcho = head.length <= 24 && next.startsWith(head.replace(/[はとのをがにで]*$/, '').slice(0, 6));
-    if (!isLabel && !isEcho) break;
+    if (!isLabel && !isEcho && !isInterviewDateline(head)) break;
     segments.shift();
   }
 

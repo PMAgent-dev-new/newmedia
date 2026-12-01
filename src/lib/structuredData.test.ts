@@ -112,3 +112,53 @@ test('次の文が予算に収まるなら文で終わる（節へ伸ばさな�
   const lead = '大阪府でドライバー・整備士として働きたい方へ。物流・運送から自動車整備まで、幅広い求人が見つかります。' + 'あ'.repeat(100)
   assert.ok(fitDescription(lead).endsWith('。'))
 })
+
+// 企業取材の記事の冒頭「取材日：…／取材・文：…」の行（2026-12-01 本番で実測した形）
+const INTERVIEW_LEAD =
+  '石川交通株式会社は、金沢・南加賀・能登でタクシー事業を展開する名鉄グループの会社です。2025年に創立80年を迎え、観光や通院、買い物など、地域のさまざまな移動を支えてきました。'
+
+test('★取材日の行は description に入れない（本文の先頭のリード文から書き始める）', () => {
+  const html =
+    '<p>取材日：2026年11月11日／取材・文：RIDE JOB MEDIA</p>\n<img src="https://example.com/a.jpg">' +
+    `<p>${INTERVIEW_LEAD}</p><p>今回は、採用を担当する井田さんに伺いました。</p>`
+  for (const width of [140, 320]) {
+    const out = htmlToDescription(html, 'タイトル', width)
+    assert.ok(!out.includes('取材日'), `取材日の行が残っている: ${out}`)
+    assert.ok(!out.includes('取材・文'), `取材・文が残っている: ${out}`)
+    assert.ok(out.startsWith('石川交通株式会社は、'), out)
+    assert.ok(displayWidth(out) <= width, `幅超過: ${displayWidth(out)}`)
+  }
+})
+
+test('取材日の行の後ろの空段落・末尾の空白があっても飛ばせる（interview-21 の形）', () => {
+  const html =
+    '<p>取材日：2026年10月19日／取材・文：RIDE JOB MEDIA </p>\n<p><br></p>\n' +
+    '<p>羽田交通株式会社は、東京都大田区の京浜島に営業所を構える、日本交通グループのタクシー会社です。</p>'
+  assert.equal(
+    htmlToDescription(html, 'タイトル', 140),
+    '羽田交通株式会社は、東京都大田区の京浜島に営業所を構える、日本交通グループのタクシー会社です。',
+  )
+})
+
+test('取材日の行が無い本文は従来どおり先頭の段落から作る', () => {
+  const html = `<p>${INTERVIEW_LEAD}</p><p>今回は、採用を担当する井田さんに伺いました。</p>`
+  const out = htmlToDescription(html, 'タイトル', 140)
+  assert.ok(out.startsWith('石川交通株式会社は、'), out)
+  assert.equal(out, fitDescription(`${INTERVIEW_LEAD} 今回は、採用を担当する井田さんに伺いました。`))
+})
+
+test('取材日の行と同じ段落にリード文が続く場合はリード文ごと捨てない', () => {
+  const html = `<p>取材日：2026年11月11日／取材・文：RIDE JOB MEDIA ${INTERVIEW_LEAD}</p>`
+  const out = htmlToDescription(html, 'タイトル', 140)
+  assert.ok(out.includes('石川交通株式会社は'), `リード文が消えた: ${out}`)
+})
+
+test('「取材・文」を含まない「取材日：」の段落は飛ばさない', () => {
+  const html = `<p>取材日：2026年11月11日</p><p>${INTERVIEW_LEAD}</p>`
+  assert.ok(htmlToDescription(html, 'タイトル', 140).startsWith('取材日：2026年11月11日'))
+})
+
+test('本文が取材日の行だけなら、その行を使う（空の description にしない）', () => {
+  const html = '<p>取材日：2026年11月11日／取材・文：RIDE JOB MEDIA</p>'
+  assert.equal(htmlToDescription(html, 'タイトル', 140), '取材日：2026年11月11日／取材・文：RIDE JOB MEDIA')
+})
