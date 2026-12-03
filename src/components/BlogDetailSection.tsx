@@ -5,6 +5,8 @@ import { Blog } from '@/types/microcms';
 import TableOfContents from './TableOfContents';
 import { upgradeYouTubeLinks } from '@/lib/youtubeEmbed';
 import { optimizeBodyImages } from '@/lib/mediaImages';
+import { jobListLinkForBlog, splitAfterFirstSection } from '@/lib/jobListBox';
+import JobListBox from './JobListBox';
 
 interface BlogDetailSectionProps {
   blog: Blog;
@@ -51,6 +53,16 @@ export default function BlogDetailSection({ blog }: BlogDetailSectionProps) {
     blogStyle === 'editorial'
       ? 'article-content-html--editorial'
       : 'article-content-html--chat';
+
+  // 本文。動画の昇格は本文全体で重複を見るので、分ける前に変換する
+  const rawBody = blog.html || blog.content || '';
+  const bodyHtml = rawBody ? optimizeBodyImages(upgradeYouTubeLinks(rawBody)) : '';
+  const bodyClassName = blog.html
+    ? `article-content-html ${htmlVariantClass} text-gray-900`
+    : 'article-content text-gray-900';
+  // 求人の枠（行き先が決まらない記事には出さない）
+  const jobListLink = jobListLinkForBlog(blog);
+  const bodyParts = jobListLink && bodyHtml ? splitAfterFirstSection(bodyHtml) : null;
 
   // 公開日をフォーマット
   const formatDate = (dateString: string) => {
@@ -120,19 +132,22 @@ export default function BlogDetailSection({ blog }: BlogDetailSectionProps) {
 
       {/* 記事本文 */}
       <div className="max-w-none">
-        {blog.html ? (
-          <div 
-            className={`article-content-html ${htmlVariantClass} text-gray-900`}
-            dangerouslySetInnerHTML={{ __html: optimizeBodyImages(upgradeYouTubeLinks(blog.html)) }}
-          />
-        ) : blog.content ? (
-          <div 
-            className="article-content text-gray-900"
-            dangerouslySetInnerHTML={{ __html: optimizeBodyImages(upgradeYouTubeLinks(blog.content)) }}
-          />
+        {bodyHtml ? (
+          bodyParts && jobListLink ? (
+            <>
+              {/* 最初の章（結論・◯◯とは）の直後に求人の枠を挟む。容器を2つに分けても
+                  クラスが同じなので、目次の見出しIDは文書順のまま振られる */}
+              <div className={bodyClassName} dangerouslySetInnerHTML={{ __html: bodyParts[0] }} />
+              <JobListBox link={jobListLink} placement="after-first-section" />
+              <div className={bodyClassName} dangerouslySetInnerHTML={{ __html: bodyParts[1] }} />
+            </>
+          ) : (
+            <div className={bodyClassName} dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+          )
         ) : (
           <p className="text-gray-500">記事の内容が見つかりません。</p>
         )}
+        {bodyHtml && jobListLink && <JobListBox link={jobListLink} placement="after-body" />}
       </div>
     </article>
   );
