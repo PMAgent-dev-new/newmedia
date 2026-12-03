@@ -113,40 +113,48 @@ export function jobListLinkForBlog(blog: Pick<Blog, 'id' | 'title'> & { slug?: s
  * 本文の HTML を「最初の章」と「残り」に分ける。枠は最初の章（多くは「この記事の結論」
  * や「◯◯とは」）の直後に置く。答えを読んだ直後に次の一歩を見せるため。
  *
- * 2つ目の h2 の手前で、開いたままの要素（div・span・strong など何でも）があると、
- * そこで切ったときにブラウザが前半を勝手に閉じ、後半の装飾が落ちる。
- * その場合と、h2 が2つ未満の場合は null を返し、枠は本文の後だけに出す。
- * 2026-12-03 の全261記事では、枠を出す196本すべてで開いたままの要素は無かった。
+ * 本文を先頭から「コメント」「タグ（引用符の中の < > も含めて1つ）」の単位で読み、
+ * 開いている要素が1つも無い位置にある2つ目の h2 の直前で分ける。
+ * - 開いたままの要素（div・span・strong など何でも）の中で切ると、ブラウザが前半を
+ *   勝手に閉じ、後半の装飾が落ちる → 分けない
+ * - コメントや属性値の中の「<h2」は見出しではない → 数えない
+ * - 閉じていないコメント・タグ、閉じタグの食い違い、閉じタグを省いた p・li → 分けない側に倒す
+ * 分けないとき（h2 が2つ未満も）は null を返し、枠は本文の後だけに出す。
+ * 2026-12-03 の全261記事では、枠を出す196本のうち195本で分けられた（voice_1 は画像タグに
+ * `"=""` という崩れた属性があり、分けない側に倒れて本文の後だけに出る）。
  */
 export function splitAfterFirstSection(html: string): [string, string] | null {
-  const re = /<h2[\s>]/gi;
-  re.exec(html);
-  const second = re.exec(html);
-  if (!second) return null;
-  const head = html.slice(0, second.index);
-  if (!isClosedFragment(head)) return null;
-  return [head, html.slice(second.index)];
-}
-
-/** 閉じタグを持たない要素。 */
-const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
-
-/**
- * 断片の中で開いた要素がすべて、正しい順に閉じているか。
- * 閉じタグを省いた p・li なども「閉じていない」と見なす（分けない側に倒す）。
- */
-function isClosedFragment(fragment: string): boolean {
-  const withoutComments = fragment.replace(/<!--[\s\S]*?-->/g, '');
   const stack: string[] = [];
-  for (const m of withoutComments.matchAll(/<(\/?)([a-zA-Z][a-zA-Z0-9-]*)\b[^>]*?(\/?)>/g)) {
-    const [, closing, rawName, selfClosing] = m;
+  let h2Count = 0;
+  let last = 0;
+  for (const m of html.matchAll(TOKEN_RE)) {
+    // トークンの間の文字に「<」が残る＝閉じていないコメントやタグ、または壊れた書き方
+    if (html.slice(last, m.index).includes('<')) return null;
+    last = m.index + m[0].length;
+    const [token, closing, rawName] = m;
+    if (rawName === undefined) continue; // コメント
     const name = rawName.toLowerCase();
-    if (VOID_TAGS.has(name) || selfClosing) continue;
+    if (!closing && name === 'h2') {
+      h2Count += 1;
+      if (h2Count === 2) {
+        return stack.length === 0 ? [html.slice(0, m.index), html.slice(m.index)] : null;
+      }
+    }
+    if (VOID_TAGS.has(name) || token.endsWith('/>')) continue;
     if (!closing) {
       stack.push(name);
     } else if (stack.pop() !== name) {
-      return false;
+      return null;
     }
   }
-  return stack.length === 0;
+  return null;
 }
+
+/**
+ * コメント、または開き・閉じタグ1つ。属性値は引用符の中の > や < ごと読み飛ばす。
+ * 1: 閉じタグなら「/」、2: 要素名（コメントのときは undefined）
+ */
+const TOKEN_RE = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][a-zA-Z0-9-]*)(?:\s(?:[^>"']|"[^"]*"|'[^']*')*)?\/?>/g;
+
+/** 閉じタグを持たない要素。 */
+const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);

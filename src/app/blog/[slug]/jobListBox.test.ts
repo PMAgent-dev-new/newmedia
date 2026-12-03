@@ -84,6 +84,26 @@ describe('最初の章のあとで本文を分ける', () => {
     ]);
   });
 
+  it('コメントや属性値の中の「<h2」は見出しと数えない', () => {
+    expect(splitAfterFirstSection('<h2>一</h2><p>a</p><!-- <h2>旧</h2> --><h2>二</h2>')).toEqual([
+      '<h2>一</h2><p>a</p><!-- <h2>旧</h2> -->',
+      '<h2>二</h2>',
+    ]);
+    expect(splitAfterFirstSection('<h2>一</h2><p title="<h2>x">a</p><h2>二</h2>')).toEqual([
+      '<h2>一</h2><p title="<h2>x">a</p>',
+      '<h2>二</h2>',
+    ]);
+    expect(splitAfterFirstSection('<h2>一</h2><img alt="x><h2 y"><h2>二</h2>')).toEqual([
+      '<h2>一</h2><img alt="x><h2 y">',
+      '<h2>二</h2>',
+    ]);
+  });
+
+  it('閉じていないコメントやタグがあると分けない', () => {
+    expect(splitAfterFirstSection('<h2>一</h2><p>a</p><!-- <h2>二</h2>')).toBeNull();
+    expect(splitAfterFirstSection('<h2>一</h2><p>a < b</p><h2>二</h2>')).toBeNull();
+  });
+
   it('h2 で始まらない header は見出しと数えない', () => {
     expect(splitAfterFirstSection('<h2>一</h2><header>x</header><h2>二</h2>')).toEqual(['<h2>一</h2><header>x</header>', '<h2>二</h2>']);
   });
