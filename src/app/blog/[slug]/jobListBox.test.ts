@@ -68,6 +68,22 @@ describe('最初の章のあとで本文を分ける', () => {
     expect(splitAfterFirstSection('<h2>一</h2><section><h2>二</h2></section>')).toBeNull();
   });
 
+  it('インライン要素が2つ目の h2 をまたいでいても分けない（後半の装飾が落ちる）', () => {
+    expect(splitAfterFirstSection('<h2>一</h2><span class="m"><p>a</p><h2>二</h2></span>')).toBeNull();
+    expect(splitAfterFirstSection('<h2>一</h2><strong>a<h2>二</h2></strong>')).toBeNull();
+  });
+
+  it('閉じタグを省いた p があるときは分けない側に倒す', () => {
+    expect(splitAfterFirstSection('<h2>一</h2><p>a<h2>二</h2>')).toBeNull();
+  });
+
+  it('br・img などの閉じない要素とコメントは数えない', () => {
+    expect(splitAfterFirstSection('<h2>一</h2><p>a<br>b<img src="x"><br/></p><!-- <div> --><h2>二</h2>')).toEqual([
+      '<h2>一</h2><p>a<br>b<img src="x"><br/></p><!-- <div> -->',
+      '<h2>二</h2>',
+    ]);
+  });
+
   it('h2 で始まらない header は見出しと数えない', () => {
     expect(splitAfterFirstSection('<h2>一</h2><header>x</header><h2>二</h2>')).toEqual(['<h2>一</h2><header>x</header>', '<h2>二</h2>']);
   });

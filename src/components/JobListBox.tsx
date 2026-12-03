@@ -15,8 +15,14 @@ interface JobListBoxProps {
  */
 export default function JobListBox({ link, placement }: JobListBoxProps) {
   return (
-    // 幅は本文の行長の上限（.article-content の 42rem）に揃える。PC で本文より右へ出ないように
-    <aside aria-label="この記事に関係する求人" className="my-10 max-w-[42rem]" data-job-list-box={placement}>
+    // 幅は本文の行長の上限（.article-content の 42rem）に揃える。PC で本文より右へ出ないように。
+    // 最初の章の直後に置くと、続く h2 が後半の容器の先頭になり h2:first-child で上の余白が 0 になる。
+    // ふだんの h2 の上の余白（mt-14＝56px）を枠の下で持つ
+    <aside
+      aria-label="この記事に関係する求人"
+      className={`mt-10 ${placement === 'after-first-section' ? 'mb-14' : 'mb-10'} max-w-[42rem]`}
+      data-job-list-box={placement}
+    >
       <a
         href={link.href}
         className="group block no-underline rounded-[10px] border-[1.5px] border-[#2204db] bg-[#F4F3FF] px-4 py-4 sm:px-6 sm:py-5 transition-shadow duration-200 hover:shadow-md"
@@ -36,7 +42,7 @@ export default function JobListBox({ link, placement }: JobListBoxProps) {
           </span>
         </span>
         <span className="block text-xs sm:text-sm text-[#666666] mt-2">
-          掲載中の求人を一覧で見られます。気になる求人にはそのまま応募できます。
+          掲載中の求人を一覧で見られます。
         </span>
       </a>
     </aside>

@@ -40,7 +40,8 @@ export const JOB_LIST_BY_SLUG: Record<string, JobListHubKey> = {
   // 二種免許の取得支援に触れる自社の求人はタクシー 354・ハイヤー 20・バス 14
   'type-2-license-written-test': 'taxi-driver',
   'bus-driver-how-to-become': 'bus-driver',
-  'power-gate-training': 'truck-driver',
+  // パワーゲートに触れる自社の求人は配送 26・トラック 4（12/3 のフィード。12/3 三木さん判断で配送へ）
+  'power-gate-training': 'delivery-driver',
   // 職種の判定では自動車整備士になるが、二輪の一覧がある
   'bike-mechanic-license': 'bike-mechanic',
   'taxi-autonomous-driving': 'taxi-driver',
@@ -112,8 +113,10 @@ export function jobListLinkForBlog(blog: Pick<Blog, 'id' | 'title'> & { slug?: s
  * 本文の HTML を「最初の章」と「残り」に分ける。枠は最初の章（多くは「この記事の結論」
  * や「◯◯とは」）の直後に置く。答えを読んだ直後に次の一歩を見せるため。
  *
- * 2つ目の h2 が本文の最上位に無い（div などの中にある）と、そこで切ると HTML が壊れる。
+ * 2つ目の h2 の手前で、開いたままの要素（div・span・strong など何でも）があると、
+ * そこで切ったときにブラウザが前半を勝手に閉じ、後半の装飾が落ちる。
  * その場合と、h2 が2つ未満の場合は null を返し、枠は本文の後だけに出す。
+ * 2026-12-03 の全261記事では、枠を出す196本すべてで開いたままの要素は無かった。
  */
 export function splitAfterFirstSection(html: string): [string, string] | null {
   const re = /<h2[\s>]/gi;
@@ -121,16 +124,29 @@ export function splitAfterFirstSection(html: string): [string, string] | null {
   const second = re.exec(html);
   if (!second) return null;
   const head = html.slice(0, second.index);
-  if (!isBalanced(head)) return null;
+  if (!isClosedFragment(head)) return null;
   return [head, html.slice(second.index)];
 }
 
-const BLOCK_TAGS = ['div', 'section', 'article', 'aside', 'blockquote', 'table', 'ul', 'ol', 'dl', 'details', 'figure', 'p'];
+/** 閉じタグを持たない要素。 */
+const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 
-function isBalanced(fragment: string): boolean {
-  return BLOCK_TAGS.every((tag) => {
-    const open = fragment.match(new RegExp(`<${tag}(?=[\\s>])`, 'gi'))?.length ?? 0;
-    const close = fragment.match(new RegExp(`</${tag}\\s*>`, 'gi'))?.length ?? 0;
-    return open === close;
-  });
+/**
+ * 断片の中で開いた要素がすべて、正しい順に閉じているか。
+ * 閉じタグを省いた p・li なども「閉じていない」と見なす（分けない側に倒す）。
+ */
+function isClosedFragment(fragment: string): boolean {
+  const withoutComments = fragment.replace(/<!--[\s\S]*?-->/g, '');
+  const stack: string[] = [];
+  for (const m of withoutComments.matchAll(/<(\/?)([a-zA-Z][a-zA-Z0-9-]*)\b[^>]*?(\/?)>/g)) {
+    const [, closing, rawName, selfClosing] = m;
+    const name = rawName.toLowerCase();
+    if (VOID_TAGS.has(name) || selfClosing) continue;
+    if (!closing) {
+      stack.push(name);
+    } else if (stack.pop() !== name) {
+      return false;
+    }
+  }
+  return stack.length === 0;
 }
