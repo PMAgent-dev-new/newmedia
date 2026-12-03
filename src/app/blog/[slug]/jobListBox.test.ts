@@ -104,6 +104,16 @@ describe('最初の章のあとで本文を分ける', () => {
     expect(splitAfterFirstSection('<h2>一</h2><p>a < b</p><h2>二</h2>')).toBeNull();
   });
 
+  it('崩れた書き方の HTML では分けない（ブラウザと数え方がずれる）', () => {
+    // 閉じタグを持つ要素の「/>」はブラウザでは開いたまま
+    expect(splitAfterFirstSection('<h2>一</h2><div class="box"/><p>x</p><h2>二</h2><p>y</p></div>')).toBeNull();
+    // ブラウザは「<!-->」「--!>」でコメントを終える
+    expect(splitAfterFirstSection('<h2>一</h2><!--><div><!-- --><h2>二</h2></div>')).toBeNull();
+    expect(splitAfterFirstSection('<h2>一</h2><!-- a --!><div><!-- --><h2>二</h2></div>')).toBeNull();
+    // 属性の名前の中の引用符
+    expect(splitAfterFirstSection('<h2>一</h2><p x"y><div>"</p><h2>二</h2></div>')).toBeNull();
+  });
+
   it('h2 で始まらない header は見出しと数えない', () => {
     expect(splitAfterFirstSection('<h2>一</h2><header>x</header><h2>二</h2>')).toEqual(['<h2>一</h2><header>x</header>', '<h2>二</h2>']);
   });

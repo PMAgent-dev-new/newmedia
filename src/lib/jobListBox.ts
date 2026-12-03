@@ -132,7 +132,11 @@ export function splitAfterFirstSection(html: string): [string, string] | null {
     if (html.slice(last, m.index).includes('<')) return null;
     last = m.index + m[0].length;
     const [token, closing, rawName] = m;
-    if (rawName === undefined) continue; // コメント
+    if (rawName === undefined) {
+      // ブラウザは「<!-->」「<!--->」「--!>」でコメントを終える。読み違えるので分けない
+      if (/^<!---?>/.test(token) || token.includes('--!>')) return null;
+      continue;
+    }
     const name = rawName.toLowerCase();
     if (!closing && name === 'h2') {
       h2Count += 1;
@@ -140,7 +144,9 @@ export function splitAfterFirstSection(html: string): [string, string] | null {
         return stack.length === 0 ? [html.slice(0, m.index), html.slice(m.index)] : null;
       }
     }
-    if (VOID_TAGS.has(name) || token.endsWith('/>')) continue;
+    if (VOID_TAGS.has(name)) continue;
+    // 閉じタグを持つ要素の「/>」はブラウザが無視して開いたままにする（<div/> など）。数え方がずれるので分けない
+    if (token.endsWith('/>')) return null;
     if (!closing) {
       stack.push(name);
     } else if (stack.pop() !== name) {
@@ -151,10 +157,12 @@ export function splitAfterFirstSection(html: string): [string, string] | null {
 }
 
 /**
- * コメント、または開き・閉じタグ1つ。属性値は引用符の中の > や < ごと読み飛ばす。
+ * コメント、または開き・閉じタグ1つ。属性は「名前」か「名前=値」で、値は引用符の中の > や < ごと
+ * 読み飛ばす。属性の名前に引用符があるなど、この形に合わないタグは読めず「<」が残る＝分けない。
  * 1: 閉じタグなら「/」、2: 要素名（コメントのときは undefined）
  */
-const TOKEN_RE = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][a-zA-Z0-9-]*)(?:\s(?:[^>"']|"[^"]*"|'[^']*')*)?\/?>/g;
+const TOKEN_RE =
+  /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][a-zA-Z0-9-]*)(?:\s+[^\s"'<>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*\s*\/?>/g;
 
 /** 閉じタグを持たない要素。 */
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
