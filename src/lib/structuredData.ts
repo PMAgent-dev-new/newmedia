@@ -275,7 +275,7 @@ export function organizationLd() {
     parentOrganization: {
       '@type': 'Organization',
       name: OPERATOR_NAME,
-      url: 'https://pmagent.jp/',
+      url: 'https://www.pmagent.jp/',
     },
   };
 }
