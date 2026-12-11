@@ -138,7 +138,7 @@ export default function Footer() {
                 >
                   <p className="block">
                     <a
-                      href="https://pmagent.jp/"
+                      href="https://www.pmagent.jp/"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="no-underline hover:underline"
