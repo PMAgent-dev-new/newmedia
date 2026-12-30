@@ -1,10 +1,9 @@
-'use client';
-
 import Image from 'next/image';
 import { Blog } from '@/types/microcms';
 import TableOfContents from './TableOfContents';
 import { upgradeYouTubeLinks } from '@/lib/youtubeEmbed';
-import { optimizeBodyImages } from '@/lib/mediaImages';
+import { lazyLoadBodyImages, optimizeBodyImages } from '@/lib/mediaImages';
+import { withHeadingIds } from '@/lib/headings';
 import { jobListLinkForBlog, splitAfterFirstSection } from '@/lib/jobListBox';
 import JobListBox from './JobListBox';
 
@@ -56,7 +55,10 @@ export default function BlogDetailSection({ blog }: BlogDetailSectionProps) {
 
   // 本文。動画の昇格は本文全体で重複を見るので、分ける前に変換する
   const rawBody = blog.html || blog.content || '';
-  const bodyHtml = rawBody ? optimizeBodyImages(upgradeYouTubeLinks(rawBody)) : '';
+  // 見出しの id と目次は、求人の枠で本文を分ける前に作る（分けたあとも番号が文書順のまま続く）
+  const { html: bodyHtml, items: headings } = withHeadingIds(
+    rawBody ? lazyLoadBodyImages(optimizeBodyImages(upgradeYouTubeLinks(rawBody))) : ''
+  );
   const bodyClassName = blog.html
     ? `article-content-html ${htmlVariantClass} text-gray-900`
     : 'article-content text-gray-900';
@@ -67,7 +69,9 @@ export default function BlogDetailSection({ blog }: BlogDetailSectionProps) {
   // 公開日をフォーマット
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
+    // サーバーで描画するので、日付は日本時間に固定する（Vercel は UTC）
     return date.toLocaleDateString('ja-JP', {
+      timeZone: 'Asia/Tokyo',
       year: 'numeric',
       month: '2-digit',
       day: '2-digit'
@@ -126,17 +130,14 @@ export default function BlogDetailSection({ blog }: BlogDetailSectionProps) {
       </header>
 
       {/* 目次 */}
-      {(blog.html || blog.content) && (
-        <TableOfContents content={blog.html || blog.content || ''} />
-      )}
+      <TableOfContents items={headings} />
 
       {/* 記事本文 */}
       <div className="max-w-none">
         {bodyHtml ? (
           bodyParts && jobListLink ? (
             <>
-              {/* 最初の章（結論・◯◯とは）の直後に求人の枠を挟む。容器を2つに分けても
-                  クラスが同じなので、目次の見出しIDは文書順のまま振られる */}
+              {/* 最初の章（結論・◯◯とは）の直後に求人の枠を挟む */}
               <div className={bodyClassName} dangerouslySetInnerHTML={{ __html: bodyParts[0] }} />
               <JobListBox link={jobListLink} placement="after-first-section" />
               <div className={bodyClassName} dangerouslySetInnerHTML={{ __html: bodyParts[1] }} />

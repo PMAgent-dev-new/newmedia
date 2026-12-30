@@ -14,6 +14,7 @@ import { publicImageUrl } from '@/lib/basePath';
 import { getRelatedBlogs } from '@/lib/blogHelpers';
 import { entryUrlForBlog, jobsUrlForBlog } from '@/lib/entryForm';
 import {
+  BLOG_BASE_HREF,
   categoryHref,
   getBlogList,
   summarizeCategories,
@@ -173,14 +174,18 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
   const jobsUrl = jobsUrlForBlog(blog);
 
   const faqLd = faqPageLd(extractFaqFromHtml(blog.html || blog.content));
+  // 画面のパンくずと JSON-LD で同じ段を使う
+  const breadcrumbParents = [
+    { name: '記事一覧', href: BLOG_BASE_HREF },
+    ...(blog.category?.name
+      ? [{ name: blog.category.name, href: categoryHref(blog.category) }]
+      : []),
+  ];
   const structuredData = [
     blogPostingLd(blog),
     breadcrumbLd([
       { name: 'メディアトップ', url: '/' },
-      { name: '記事一覧', url: '/blog' },
-      ...(blog.category?.name
-        ? [{ name: blog.category.name, url: categoryHref(blog.category) }]
-        : []),
+      ...breadcrumbParents.map(({ name, href }) => ({ name, url: href })),
       { name: blog.title },
     ]),
     ...(faqLd ? [faqLd] : []),
@@ -196,9 +201,7 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
         />
       ))}
       <Header entryUrl={headerEntryUrl} />
-      <Breadcrumbs
-        pageName={blog.title}
-      />
+      <Breadcrumbs pageName={blog.title} parents={breadcrumbParents} />
       
       {/* メインコンテンツ - 背景画像付きセクション */}
       <main

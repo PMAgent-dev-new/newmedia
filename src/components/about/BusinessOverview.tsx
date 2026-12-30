@@ -67,9 +67,10 @@ export default function BusinessOverview() {
   return (
     <section className="bg-white">
       <div className="mx-auto max-w-[1200px] px-4 md:px-10 py-20 md:py-28">
-        <h2 className="text-[#0a6bb3] text-2xl md:text-4xl font-extrabold tracking-[0.06em] mb-10">
+        {/* /about の最初の見出し。このページには h1 が無かったので、見た目を変えずに h1 にする */}
+        <h1 className="text-[#0a6bb3] text-2xl md:text-4xl font-extrabold tracking-[0.06em] mb-10">
           事業概要
-        </h2>
+        </h1>
 
         <div className="flex flex-col">
           {items.map((item, idx) => (

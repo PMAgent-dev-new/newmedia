@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   title: 'ライドジョブについて',
   description:
     'RIDE JOBのビジョン・ミッションを紹介するページです。新しい価値を創造し、社会を幸せに。',
+  alternates: { canonical: '/media/about' },
 };
 
 export default function AboutPage() {
