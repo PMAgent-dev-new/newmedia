@@ -30,7 +30,7 @@ export default function Breadcrumbs({ pageName = "メディアトップページ
           {parents.map((parent) => (
             <React.Fragment key={parent.href}>
               <Separator />
-              <Link href={parent.href} className="shrink-0 text-[#4b5563] text-sm font-normal leading-5 hover:text-[#155dfc] transition-colors">
+              <Link href={parent.href} className="min-w-0 truncate text-[#4b5563] text-sm font-normal leading-5 hover:text-[#155dfc] transition-colors">
                 {parent.name}
               </Link>
             </React.Fragment>
@@ -38,7 +38,7 @@ export default function Breadcrumbs({ pageName = "メディアトップページ
 
           <Separator />
 
-          <span aria-current="page" className="text-[#4b5563] text-sm font-normal leading-5 min-w-0 flex-1 truncate">
+          <span aria-current="page" className="text-[#4b5563] text-sm font-normal leading-5 min-w-[6em] flex-1 truncate">
             {pageName}
           </span>
         </div>
