@@ -58,3 +58,15 @@ export function optimizeBodyImages(html: string): string {
       SKIP.test(url) ? match : `${head}${url}?${paramsFor(url)}${tail}`
   );
 }
+
+/**
+ * 本文の画像を、画面に近づいてから読み込む（`loading="lazy" decoding="async"`）。
+ *
+ * 1記事に平均7枚、多い記事で数十枚の画像があり、最初の表示で全部を取りにいっていた。
+ * アイキャッチは next/image（priority）で本文の外にあるので、最初に見える画像は遅れない。
+ * すでに loading が付いている画像には触らない。
+ */
+export function lazyLoadBodyImages(html: string): string {
+  if (!html) return html;
+  return html.replace(/<img\b(?![^>]*\sloading\s*=)/gi, '<img loading="lazy" decoding="async"');
+}

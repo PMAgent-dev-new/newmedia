@@ -32,6 +32,15 @@ describe("サイトマップ", () => {
     expect(urls.some((url) => url.endsWith("/blog/robotaxi-taxi-driver-future"))).toBe(false);
   });
 
+  // 取得した時刻を入れると、読むたびに全部が「たった今更新」になる
+  it("一覧の lastmod は記事の最新の更新日、固定ページには付けない", async () => {
+    const entries = await sitemap();
+    const lastmod = (suffix: string) => entries.find((e) => e.url.endsWith(suffix))?.lastModified;
+    expect(lastmod("/media/blog")).toEqual(new Date("2026-10-23T07:07:04.931Z"));
+    expect(entries.some((e) => e.url.endsWith("/about"))).toBe(true);
+    expect(lastmod("/about")).toBeUndefined();
+  });
+
   // 一覧から外したのに転送が無いと、その記事はどこからも辿れなくなる
   it("一覧から外す記事は、どれも next.config.ts で 301 転送している", async () => {
     const redirects = (await nextConfig.redirects?.()) ?? [];

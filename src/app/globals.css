@@ -394,6 +394,8 @@ body {
 
 .article-content-html--chat .avatar {
   width: 50px;
+  /* 幅と高さの属性が無いので、読み込む前の場所を正方形で空けておく（読み込んだあとは画像の比率のまま） */
+  aspect-ratio: auto 1 / 1;
   border-radius: 50%;
 }
 

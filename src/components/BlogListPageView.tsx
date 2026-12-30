@@ -16,13 +16,17 @@ export default function BlogListPageView({ data }: { data: BlogListPage }) {
   const { category, currentPage, totalPages, blogs, totalCount, baseHref, categories, pickupArticles } = data;
   const heading = blogListHeading(category, currentPage);
 
+  // 画面のパンくずと JSON-LD で同じ段を使う
+  const breadcrumbParents = [
+    // カテゴリ配下やページ送りでは、親の「記事一覧」を必ず1段挟む
+    ...(category || currentPage > 1 ? [{ name: '記事一覧', href: BLOG_BASE_HREF }] : []),
+    ...(category && currentPage > 1
+      ? [{ name: `${category.name}の記事一覧`, href: baseHref }]
+      : []),
+  ];
   const breadcrumb = breadcrumbLd([
     { name: 'メディアトップ', url: '/' },
-    // カテゴリ配下やページ送りでは、親の「記事一覧」を必ず1段挟む
-    ...(category || currentPage > 1 ? [{ name: '記事一覧', url: BLOG_BASE_HREF }] : []),
-    ...(category && currentPage > 1
-      ? [{ name: `${category.name}の記事一覧`, url: baseHref }]
-      : []),
+    ...breadcrumbParents.map(({ name, href }) => ({ name, url: href })),
     { name: heading },
   ]);
 
@@ -45,7 +49,7 @@ export default function BlogListPageView({ data }: { data: BlogListPage }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(breadcrumb) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(itemListLd) }} />
       <Header />
-      <Breadcrumbs pageName={heading} />
+      <Breadcrumbs pageName={heading} parents={breadcrumbParents} />
 
       {/* メインコンテンツ - 背景画像付きセクション */}
       <main

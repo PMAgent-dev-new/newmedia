@@ -30,6 +30,7 @@ export const metadata: Metadata = {
   title: '未経験から始めるタクシー転職｜提携先からプロが無料紹介',
   description:
     '取引実績300社以上。あなたにふさわしいタクシー会社を、専任の担当が無料でご提案します。ご利用者の80%が未経験スタート。関東中心・ほぼ全国対応。まずはお気軽にご相談ください。',
+  alternates: { canonical: '/media/lp' },
 };
 
 export default function LpPage() {

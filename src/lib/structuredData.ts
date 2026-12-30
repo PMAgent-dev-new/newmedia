@@ -296,14 +296,17 @@ export function ldJson(obj: unknown): string {
 
 /**
  * 本文HTMLの「よくある質問」セクションから Q&A を抽出する。
- * `<h2>よくある質問</h2>` 以降に並ぶ `<h3>Q. …</h3><p>A. …</p>` のペアを拾う。
+ * 「よくある質問」を含む見出し（h2・h3）から、次の h2 までに並ぶ `<h3>Q. …</h3><p>A. …</p>` のペアを拾う。
  * 該当が無ければ空配列（FAQPage は出力されない）。
+ *
+ * 以前は本文で最初に「よくある質問」と出た位置から末尾までを見ていたので、リード文でこの語に触れた記事や
+ * FAQ のあとに別の章がある記事で、質問ではない h3 まで FAQPage に入っていた（2026-12-30 に4記事で確認）。
  */
 export function extractFaqFromHtml(html?: string): { q: string; a: string }[] {
   if (!html) return [];
-  const idx = html.indexOf('よくある質問');
-  if (idx === -1) return [];
-  const section = html.slice(idx);
+  const heading = /<h([23])\b[^>]*>(?:(?!<\/h\1>)[\s\S])*?よくある質問[\s\S]*?<\/h\1>/i.exec(html);
+  if (!heading) return [];
+  const section = html.slice(heading.index + heading[0].length).split(/<h2\b/i)[0];
   const faqs: { q: string; a: string }[] = [];
   const re = /<h3[^>]*>([\s\S]*?)<\/h3>\s*<p[^>]*>([\s\S]*?)<\/p>/gi;
   let m: RegExpExecArray | null;
