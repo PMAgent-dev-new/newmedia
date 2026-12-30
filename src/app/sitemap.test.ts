@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import nextConfig from "../../next.config";
 import { MERGED_SLUGS } from "@/lib/blogList";
+import { MERGED_BLOGS } from "@/lib/mergedBlogs";
 import sitemap, { dynamic } from "./sitemap";
 
 // microCMS へは行かず、統合して転送した記事と、その転送先の2本を返す
@@ -47,6 +48,13 @@ describe("サイトマップ", () => {
     for (const slug of MERGED_SLUGS) {
       const redirect = redirects.find((r) => r.source === `/blog/${slug}`);
       expect(redirect, slug).toMatchObject({ statusCode: 301 });
+    }
+  });
+
+  // 転送先がまた転送されると、2回たどらないと着かない
+  it("統合した記事の転送先は、統合した記事ではない", () => {
+    for (const [from, to] of Object.entries(MERGED_BLOGS)) {
+      expect(MERGED_SLUGS.has(to), `${from} → ${to}`).toBe(false);
     }
   });
 });

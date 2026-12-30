@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { MERGED_BLOGS } from "./src/lib/mergedBlogs";
 
 // セキュリティヘッダー（jobmadley に準じる。ただしフレームは jobmadley の DENY と違い、同一オリジンからの埋め込みだけ許可する）
 const securityHeaders = [
@@ -51,12 +52,12 @@ const nextConfig: NextConfig = {
         permanent: false,
         basePath: false,
       },
-      // 記事の統合（2026-10）: 同じ問いを扱う記事を柱の記事へ寄せる。basePath が付くので実際は /media/blog/...
-      {
-        source: '/blog/robotaxi-taxi-driver-future',
-        destination: '/blog/taxi-autonomous-driving',
-        statusCode: 301,
-      },
+      // 記事の統合: 対応表は src/lib/mergedBlogs.ts。basePath が付くので実際は /media/blog/...
+      ...Object.entries(MERGED_BLOGS).map(([from, to]) => ({
+        source: `/blog/${from}`,
+        destination: `/blog/${to}`,
+        statusCode: 301 as const,
+      })),
     ];
   },
 };
