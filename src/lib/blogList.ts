@@ -1,4 +1,5 @@
 import { fetchAllBlogsCached, dedupeBySlug, NO_BODY_PAGE } from "@/lib/allBlogs";
+import { MERGED_BLOGS } from "@/lib/mergedBlogs";
 import type { Blog } from "@/types/microcms";
 
 /**
@@ -56,12 +57,12 @@ export interface BlogListPage {
 const RESERVED_SLUGS = new Set(["page", "category", "preview"]);
 
 /**
- * 別の記事に統合し、next.config.ts の redirects() で 301 転送している記事の slug。
+ * 別の記事に統合し、next.config.ts の redirects() で 301 転送している記事の URL の末尾。
  * 一覧・カテゴリ・サイトマップに出さない（転送先と二重に並び、サイトマップに転送つきのURLが載るため）。
  * このサービスの API キーは下書きも返すので、CMS で下書きに戻しても一覧からは消えない。
- * 転送を足したらここにも足す（揃っているかは src/app/sitemap.test.ts で見ている）。
+ * 対応表は src/lib/mergedBlogs.ts（転送と除外の両方がそこを読む）。slug の無い記事は id で書く。
  */
-export const MERGED_SLUGS: ReadonlySet<string> = new Set(["robotaxi-taxi-driver-future"]);
+export const MERGED_SLUGS: ReadonlySet<string> = new Set(Object.keys(MERGED_BLOGS));
 
 /**
  * 一覧に出す全記事（公開日降順）。統合して転送した記事（MERGED_SLUGS）は除く。
@@ -74,7 +75,7 @@ export async function getBlogList(): Promise<Blog[]> {
   // （既定は本文つきでも安全な BODY_SCAN_PAGE=25 にしてある）。
   const blogs = dedupeBySlug(
     await fetchAllBlogsCached({ fields: LIST_FIELDS, pageSize: NO_BODY_PAGE }),
-  ).filter((blog) => !(blog.slug && MERGED_SLUGS.has(blog.slug)));
+  ).filter((blog) => !MERGED_SLUGS.has(blog.slug || blog.id));
   for (const blog of blogs) {
     if (blog.slug && RESERVED_SLUGS.has(blog.slug)) {
       console.warn(`[blogList] slug "${blog.slug}" はルートの予約語です。記事URLが開けません（id=${blog.id}）`);
